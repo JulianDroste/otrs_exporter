@@ -4,7 +4,7 @@ import time
 from prometheus_client import REGISTRY, start_http_server
 
 import settings
-from otrs.collector import OtrsConnector
+from otrs_exporter.otrs.collector import OtrsConnector
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s]: %(message)s")
 
