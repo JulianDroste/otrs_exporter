@@ -421,7 +421,7 @@ wheels = [
 [[package]]
 name = "otrs-exporter"
 version = "0.2.2"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "httpx2" },
     { name = "mysql-connector-python" },

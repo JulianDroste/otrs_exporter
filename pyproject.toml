@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "otrs-exporter"
 version = "0.2.2"
@@ -17,6 +21,9 @@ dependencies = [
     "typer>=0.35.0",
 ]
 
+[project.scripts]
+otrs-exporter = "otrs_exporter.main:app"
+
 [dependency-groups]
 dev = [
     "coverage>=7.18.1",
@@ -24,6 +31,13 @@ dev = [
     "ruff>=0.17.8",
     "ty>=1.5.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/otrs_exporter"]
 
 [tool.ruff]
 line-length = 132
@@ -91,9 +105,11 @@ max-complexity = 15
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
     "S101",    # Assertions are expected in tests
+    "S104",    # Binding to all interfaces is the documented default
     "S105",    # Dummy credentials
     "S106",
     "S107",
+    "S108",    # Dummy log paths
     "ARG001",  # Unused pytest fixtures
 ]
 
