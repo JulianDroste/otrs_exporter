@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx2>=2.18.4",
-    "mysql-connector-python==9.5.0",
+    "mysql-connector-python==26.10.0",
     "prometheus-client==0.24.1",
     "pydantic>=2.14.4",
     "pygtail==0.14.0",
