@@ -34,11 +34,17 @@ jobs:
         run: uv sync --locked
 
       - name: Lint
-        run: uv run ruff check --output-format=github .
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version-file: uv.lock
+          args: check --output-format=github
 
       - name: Generate SARIF report
         if: success() || failure()
-        run: uv run ruff check --output-format=sarif --output-file=ruff.sarif .
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version-file: uv.lock
+          args: check --output-format=sarif --output-file=ruff.sarif
 
       - name: Upload SARIF report
         if: always() && hashFiles('ruff.sarif') != ''
@@ -48,7 +54,10 @@ jobs:
           category: ruff
 
       - name: Check formatting
-        run: uv run ruff format --check .
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version-file: uv.lock
+          args: format --check --diff
 
       - name: Type check
         run: uv run ty check --output-format=github
