@@ -34,15 +34,23 @@ Every setting can be overridden through an environment variable:
 
 ## Development
 
+The test suite uses canned console output, log files and settings fixtures, so no OTRS/Znuny
+installation, database or `/opt/otrs` directory is required. One command installs the dev
+dependencies and runs all tests:
+
 ```sh
-uv sync
 uv run pytest
+```
+
+Lint and type checks (run in CI on every push and pull request):
+
+```sh
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 ```
 
-The source lives in `src/otrs_exporter`.
+The source lives in `src/otrs_exporter`, the test fixtures live in `tests/fixtures`.
 
 ## Planned features
 

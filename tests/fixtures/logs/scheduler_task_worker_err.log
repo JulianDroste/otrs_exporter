@@ -1,0 +1,5 @@
+[2024-01-01 10:00:00][Error][Kernel::System::MailQueue][100] Got no email for ticket 1
+[2024-01-01 10:01:00][Info][Kernel::System::Daemon::SchedulerTaskWorker][101] Scheduler task worker started
+[2024-01-01 10:02:00][Error][Kernel::System::PostMaster][102] PostMaster could not process incoming mail
+[2024-01-01 10:03:00][Error][Kernel::System::Mail][103] S/MIME certificate could not be validated
+[2024-01-01 10:04:00][Info][Kernel::System::Daemon::SchedulerTaskWorker][104] Scheduler task worker finished

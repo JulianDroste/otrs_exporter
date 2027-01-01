@@ -1,0 +1,4 @@
+  | Node   | node1   |
+  | Status | On-line |
+  | Status | Green   |
+Connection successful.
