@@ -7,4 +7,4 @@ Restart=on-failure
 User=otrs
 Group=otrs
 EnvironmentFile=/opt/scripts/otrs_exporter/.env
-ExecStart=/opt/scripts/otrs_exporter/venv/bin/python /opt/scripts/otrs_exporter/main.py
+ExecStart=/opt/scripts/otrs_exporter/venv/bin/otrs-exporter serve
