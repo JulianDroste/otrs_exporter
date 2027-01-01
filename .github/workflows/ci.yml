@@ -14,24 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-and-test:
-    name: Lint and test
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10
-        with:
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
 
       - name: Lint
         uses: astral-sh/ruff-action@v4.1.0
@@ -53,11 +40,37 @@ jobs:
           sarif_file: ruff.sarif
           category: ruff
 
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
       - name: Check formatting
         uses: astral-sh/ruff-action@v4.1.0
         with:
           version-file: uv.lock
           args: format --check --diff
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked
 
       - name: Type check
         run: uv run ty check --output-format=github
@@ -72,6 +85,26 @@ jobs:
         with:
           sarif_file: ty.sarif
           category: ty
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked
 
       - name: Run tests
         run: uv run pytest
