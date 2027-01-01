@@ -11,10 +11,10 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx2>=2.18.4",
     "mysql-connector-python==9.5.0",
-    "prometheus-client==0.24.1",
+    "prometheus-client==0.27.0",
     "pydantic>=2.14.4",
     "pygtail==0.14.0",
-    "requests==2.33.0",
+    "requests==2.34.2",
     "sqlmodel>=0.0.69",
     "structlog>=26.1.0",
     "systemd==0.17.1; sys_platform == 'linux'",
