@@ -5,9 +5,116 @@ description = "This OTRS prometheus exporter aims to provide application perform
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx2>=2.18.4",
     "mysql-connector-python==9.5.0",
     "prometheus-client==0.24.1",
+    "pydantic>=2.14.4",
     "pygtail==0.14.0",
     "requests==2.33.0",
+    "sqlmodel>=0.0.69",
+    "structlog>=26.1.0",
     "systemd==0.17.1; sys_platform == 'linux'",
+    "typer>=0.35.0",
 ]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
+
+[tool.ruff]
+line-length = 132
+indent-width = 4
+preview = false
+unsafe-fixes = false
+force-exclude = true
+respect-gitignore = true
+fix = true
+
+[tool.ruff.lint]
+select = [
+    "A",       # Builtin shadowing
+    "ANN",     # Type annotations
+    "ARG",     # Unused arguments
+    "ASYNC",   # Async programming
+    "B",       # Common bugs and pitfalls
+    "BLE",     # Blind exception handling
+    "C4",      # Comprehensions
+    "DTZ",     # Timezone-aware datetimes
+    "E4",      # Import conventions
+    "E7",      # Statement conventions
+    "E9",      # Syntax and runtime errors
+    "F",       # Pyflakes
+    "FLY",     # Modern f-strings
+    "FURB",    # Modern Python idioms
+    "G",       # Logging format
+    "I",       # Import sorting
+    "LOG",     # Logging best practices
+    "N",       # Naming conventions
+    "PERF",    # Performance anti-patterns
+    "PGH004",  # No blanket noqa comments
+    "PIE",     # Miscellaneous improvements
+    "PLE",     # Pylint errors
+    "PLW",     # Pylint warnings
+    "PT",      # Pytest best practices
+    "PTH",     # Prefer pathlib
+    "RET",     # Return statements
+    "RSE",     # Exception raising
+    "RUF",     # Ruff-specific rules
+    "S",       # Security
+    "SIM",     # Code simplification
+    "T10",     # Debugger statements
+    "TRY",     # Exception handling
+    "UP",      # Modern Python syntax
+    "W605",    # Invalid escape sequences
+    "YTT",     # Python version checks
+]
+extend-select = ["C90", "D"]
+ignore = [
+    "TRY003",  # Allow descriptive exception messages
+    "TRY300",  # Don't enforce try-else unnecessarily
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "Prefer proper type narrowing."
+"subprocess.getoutput".msg = "Use subprocess.run instead."
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",    # Assertions are expected in tests
+    "S105",    # Dummy credentials
+    "S106",
+    "S107",
+    "ARG001",  # Unused pytest fixtures
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+docstring-code-format = true
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.src]
+respect-ignore-files = true
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"
+redundant-cast = "error"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false

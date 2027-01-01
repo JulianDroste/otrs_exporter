@@ -1,11 +1,15 @@
 import logging
-from datetime import datetime
-from typing import List, Dict, Tuple, Any, Optional
-
-from prometheus_client.core import GaugeMetricFamily, InfoMetricFamily, StateSetMetricFamily
-from pygtail import Pygtail
-import subprocess
 import re
+import subprocess
+from datetime import datetime
+
+from prometheus_client.core import (
+    GaugeMetricFamily,
+    InfoMetricFamily,
+    StateSetMetricFamily,
+)
+from pygtail import Pygtail
+
 import settings
 
 log: Pygtail = Pygtail(settings.LOGWATCH, offset_file="/dev/shm/logfile.offset")
@@ -13,8 +17,7 @@ LOG = logging.getLogger(__name__)
 
 
 def call_otrs_cli(cli_endpoint: str) -> str:
-    return subprocess.run(["/opt/otrs/bin/otrs.Console.pl", cli_endpoint],
-                          stdout=subprocess.PIPE).stdout.decode("utf-8")
+    return subprocess.run(["/opt/otrs/bin/otrs.Console.pl", cli_endpoint], stdout=subprocess.PIPE).stdout.decode("utf-8")
 
 
 class OtrsConnector:
@@ -40,8 +43,10 @@ class OtrsConnector:
         yield from self._metric_elastic_index_states()
 
     def _metric_mail_error_count(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_mail_error",
-                                   "Determine via OTRS logs whether there are issues with E-Mail")
+        metric = GaugeMetricFamily(
+            "otrs_mail_error",
+            "Determine via OTRS logs whether there are issues with E-Mail",
+        )
         LOG.debug("Added mail error count metric")
         delta = datetime.now() - self._last_mail_error_occurred
         new_errors = get_mail_fetcher_errors()
@@ -55,37 +60,34 @@ class OtrsConnector:
         return metric
 
     def _metric_config_valid(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_config_valid",
-                                   "Return 1 if OTRS config is valid and 0 if not")
+        metric = GaugeMetricFamily("otrs_config_valid", "Return 1 if OTRS config is valid and 0 if not")
         LOG.debug("Added OTRS valid config metric")
         metric.add_metric([], is_config_valid())
         return metric
 
     def _metric_daemon_summary(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_daemon_summary",
-                                   "The OTRS Daemon Success Rate - How many tasks monitored in the Daemon command "
-                                   "fail.")
+        metric = GaugeMetricFamily(
+            "otrs_daemon_summary",
+            "The OTRS Daemon Success Rate - How many tasks monitored in the Daemon command fail.",
+        )
         LOG.debug("Added OTRS daemon success rate metric")
         metric.add_metric([], get_job_success_rate())
         return metric
 
     def _metric_failing_crons(self) -> InfoMetricFamily:
-        metric = InfoMetricFamily("otrs_daemon_cron_jobs",
-                                  "List all failing OTRS Daemon Cron Jobs")
+        metric = InfoMetricFamily("otrs_daemon_cron_jobs", "List all failing OTRS Daemon Cron Jobs")
         LOG.debug("Added failing cron job metric")
         metric.add_metric([], get_failing_crons())
         return metric
 
     def _metric_successful_crons(self) -> InfoMetricFamily:
-        metric = InfoMetricFamily("otrs_daemon_cron_jobs",
-                                  "List all failing OTRS Daemon Cron Jobs")
+        metric = InfoMetricFamily("otrs_daemon_cron_jobs", "List all failing OTRS Daemon Cron Jobs")
         LOG.debug("Added failing cron job metric")
         metric.add_metric([], get_successful_crons())
         return metric
 
     def _metric_db_status_ok(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_db_status_ok",
-                                   "Return 1 if connection successful and 0 if not")
+        metric = GaugeMetricFamily("otrs_db_status_ok", "Return 1 if connection successful and 0 if not")
         LOG.debug("Added Db status ok metric")
         delta = datetime.now() - self._last_db_ok_check_performed
         if delta.seconds > 900:
@@ -100,23 +102,22 @@ class OtrsConnector:
         if delta.seconds > 900:
             self._db_stats_cache = get_additional_db_stats()
             self._last_db_check_performed = datetime.now()
-        stats_dict: Dict[str, List] = {"otrs_additional_db_stats_" + str(k): v.split(" ")
-                                       for k, v in self._db_stats_cache.items()}
+        stats_dict: dict[str, list] = {"otrs_additional_db_stats_" + str(k): v.split(" ") for k, v in self._db_stats_cache.items()}
         metrics = []
         stats_dict = prepare_additional_stats_dict(stats_dict)
         for key, value in stats_dict.items():
             metric = GaugeMetricFamily(key, "")
-            if type(value[0]) == str and len(value) > 1:
+            if value[0] is str and len(value) > 1:
                 metric = InfoMetricFamily(key, "")
             if value[-1] not in ["Info", "OK"]:
                 metric.add_metric([], {"NOK": 0})
             elif "Info" in value[-1]:
                 metric.add_metric([], value[0])
             elif "OK" in value[-1]:
-                if type(value[0]) == str:
-                    if type(metric) == InfoMetricFamily:
+                if value[0] is str:
+                    if metric is InfoMetricFamily:
                         metric.add_metric([], {"OK": value[0]})
-                    elif type(metric) == GaugeMetricFamily:
+                    elif metric is GaugeMetricFamily:
                         metric.add_metric([], 1)
                 else:
                     metric.add_metric([], value[0])
@@ -124,30 +125,34 @@ class OtrsConnector:
         return metrics
 
     def _metric_elastic_status_ok(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_elastic_status_ok",
-                                   "Return 1 if elastic status is ok, 0 if not")
+        metric = GaugeMetricFamily("otrs_elastic_status_ok", "Return 1 if elastic status is ok, 0 if not")
         LOG.debug("Added elastic status ok metric")
         metric.add_metric([], get_elastic_status())
         return metric
 
     def _metric_elastic_cluster_status(self) -> StateSetMetricFamily:
-        metric = StateSetMetricFamily("otrs_elastic_cluster_status",
-                                      "Return the cluster health with the traffic light schema used by ElasticSearch")
+        metric = StateSetMetricFamily(
+            "otrs_elastic_cluster_status",
+            "Return the cluster health with the traffic light schema used by ElasticSearch",
+        )
         LOG.debug("Added elastic cluster status metric")
         metric.add_metric([], get_elastic_overall_cluster_status())
         return metric
 
     def _metric_elastic_overall_node_status(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_elastic_node_status",
-                                   "Return the overall node health with the traffic light schema used by "
-                                   "ElasticSearch")
+        metric = GaugeMetricFamily(
+            "otrs_elastic_node_status",
+            "Return the overall node health with the traffic light schema used by ElasticSearch",
+        )
         LOG.debug("Added elastic node status metric")
         metric.add_metric([], get_elastic_overall_nodes_status())
         return metric
 
     def _metric_elastic_all_nodes_status(self) -> InfoMetricFamily:
-        metric = InfoMetricFamily("otrs_elastic_failed_nodes",
-                                  "Return the granular node health with the traffic light schema used by ElasticSearch")
+        metric = InfoMetricFamily(
+            "otrs_elastic_failed_nodes",
+            "Return the granular node health with the traffic light schema used by ElasticSearch",
+        )
         LOG.debug("Added elastic node status metric")
         metric.add_metric([], get_elastic_all_nodes_states())
         return metric
@@ -164,7 +169,7 @@ class OtrsConnector:
         values = []
         for x, y in zip(values_indexed, values_avail):
             if y == 0:
-                values.append(float(1.0))
+                values.append(1.0)
             else:
                 values.append(float(x) / float(y))
         percentages = dict(zip(keys, values))
@@ -179,8 +184,7 @@ class OtrsConnector:
         return metrics
 
     def _metric_mail_queue_empty(self) -> GaugeMetricFamily:
-        metric = GaugeMetricFamily("otrs_elastic_status_ok",
-                                   "Return 1 if mail queue empty, 0 if not")
+        metric = GaugeMetricFamily("otrs_elastic_status_ok", "Return 1 if mail queue empty, 0 if not")
         LOG.debug("Added mail queue empty metric")
         metric.add_metric([], get_mail_queue_empty())
         return metric
@@ -193,15 +197,16 @@ def get_mail_queue_empty() -> int:
     :rtype: int
     :return: Empty (1), Non-Empty (0)
     """
-    otrs_cli_out: str = subprocess.run(["/opt/otrs/bin/otrs.Console.pl", "Maint::Email::MailQueue", "--list"],
-                                       stdout=subprocess.PIPE).stdout.decode("utf-8")
+    otrs_cli_out: str = subprocess.run(
+        ["/opt/otrs/bin/otrs.Console.pl", "Maint::Email::MailQueue", "--list"],
+        stdout=subprocess.PIPE,
+    ).stdout.decode("utf-8")
     if "Mail queue is empty." in otrs_cli_out:
         return 1
-    else:
-        return 0
+    return 0
 
 
-def get_elastic_index_states() -> Dict[str, str]:
+def get_elastic_index_states() -> dict[str, str]:
     """
     Parse the document indexing status for all OTRS Elastic Search Indices.
 
@@ -209,19 +214,24 @@ def get_elastic_index_states() -> Dict[str, str]:
     :return: Indices _avail and _indexed document count per index
     """
     # TODO str:int would make more sense here
-    otrs_cli_out: str = subprocess.run(["/opt/otrs/bin/otrs.Console.pl",
-                                        "Maint::DocumentSearch::IndexManagement", "--index-status", "all"],
-                                       stdout=subprocess.PIPE).stdout.decode("utf-8")
-    indices: List[str] = re.compile(r"^\s+\|\s+(\w+)\s+\|\s+(\d+)\s+\|\s+(\d+)\s+\|.*$", re.MULTILINE).findall(
-        otrs_cli_out)
-    indices_indexed = {re.sub(r'(?<!^)(?=[A-Z])', '_', index[0]).lower() + "_indexed": index[2] for index in indices}
-    indices_avail = {re.sub(r'(?<!^)(?=[A-Z])', '_', index[0]).lower() + "_avail": index[1] for index in indices}
+    otrs_cli_out: str = subprocess.run(
+        [
+            "/opt/otrs/bin/otrs.Console.pl",
+            "Maint::DocumentSearch::IndexManagement",
+            "--index-status",
+            "all",
+        ],
+        stdout=subprocess.PIPE,
+    ).stdout.decode("utf-8")
+    indices: list[str] = re.compile(r"^\s+\|\s+(\w+)\s+\|\s+(\d+)\s+\|\s+(\d+)\s+\|.*$", re.MULTILINE).findall(otrs_cli_out)
+    indices_indexed = {re.sub(r"(?<!^)(?=[A-Z])", "_", index[0]).lower() + "_indexed": index[2] for index in indices}
+    indices_avail = {re.sub(r"(?<!^)(?=[A-Z])", "_", index[0]).lower() + "_avail": index[1] for index in indices}
     indices_dict = indices_indexed
     indices_dict.update(indices_avail)
     return indices_dict
 
 
-def get_elastic_all_nodes_states() -> Dict[str, str]:
+def get_elastic_all_nodes_states() -> dict[str, str]:
     """
     List all individual node states in the Elastic Search Traffic Light Pattern.
 
@@ -229,8 +239,8 @@ def get_elastic_all_nodes_states() -> Dict[str, str]:
     :return: Mapping from node name to state
     """
     otrs_cli_out: str = call_otrs_cli("Maint::DocumentSearch::Check")
-    nodes: List[str] = re.compile(r"^\s+\|\s+Node\s+\|\s+(\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
-    states: List[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+\W\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
+    nodes: list[str] = re.compile(r"^\s+\|\s+Node\s+\|\s+(\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
+    states: list[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+\W\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
     node_to_state = {n: s for n, s in zip(nodes, states)}
     return node_to_state
 
@@ -245,15 +255,14 @@ def get_elastic_overall_nodes_status() -> float:
     """
     # TODO figure out why this yields: otrs_elastic_node_status{otrs_elastic_node_status="Green"} 1.0
     otrs_cli_out: str = call_otrs_cli("Maint::DocumentSearch::Check")
-    states: List[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+\W\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
+    states: list[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+\W\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
     unique_status = set(states)
     if "On-line" not in unique_status:
         return 0
     # If one node goes bad, the overall node state should turn bad
-    elif len(unique_status) > 1:
+    if len(unique_status) > 1:
         return 0.5
-    else:
-        return 1
+    return 1
 
 
 def get_elastic_overall_cluster_status() -> dict:
@@ -264,12 +273,8 @@ def get_elastic_overall_cluster_status() -> dict:
     :return: Mapping from Red, Yellow, Green to "Truthyness"
     """
     otrs_cli_out: str = call_otrs_cli("Maint::DocumentSearch::Check")
-    matching: List[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
-    state_to_bool = {
-        "Red": 0,
-        "Yellow": 0.5,
-        "Green": 1
-    }
+    matching: list[str] = re.compile(r"^\s+\|\s+Status\s+\|\s+(\w+)\s+\|$", re.MULTILINE).findall(otrs_cli_out)
+    state_to_bool = {"Red": 0, "Yellow": 0.5, "Green": 1}
     result = {}
     for match in matching:
         result[match] = state_to_bool[match]
@@ -286,11 +291,10 @@ def get_elastic_status() -> int:
     otrs_cli_out: str = call_otrs_cli("Maint::DocumentSearch::Check")
     if "Connection successful." in otrs_cli_out:
         return 1
-    else:
-        return 0
+    return 0
 
 
-def get_additional_db_stats() -> Dict[str, str]:
+def get_additional_db_stats() -> dict[str, str]:
     """
     The OTRS DB Check retrieves additional stats (takes a long time) which we print here.
 
@@ -298,10 +302,10 @@ def get_additional_db_stats() -> Dict[str, str]:
     :return: Mapping of Checks (i.e. their names) to their results
     """
     otrs_cli_out: str = call_otrs_cli("Maint::Database::Check")
-    matching: List[str] = re.compile(r"^(\w[\w\s]+)\: (.*)$", re.MULTILINE).findall(otrs_cli_out)
-    return {match[0].lower().replace(" ", "_"):
-            match[1].strip(" ").strip("(").strip(")").replace(" (", " - ")
-            for match in matching}
+    matching: list[str] = re.compile(r"^(\w[\w\s]+)\: (.*)$", re.MULTILINE).findall(otrs_cli_out)
+    return {
+        match[0].lower().replace(" ", "_"): match[1].strip(" ").strip("(").strip(")").replace(" (", " - ") for match in matching
+    }
 
 
 def get_db_status() -> int:
@@ -314,11 +318,10 @@ def get_db_status() -> int:
     otrs_cli_out: str = call_otrs_cli("Maint::Database::Check")
     if "Connection successful." in otrs_cli_out:
         return 1
-    else:
-        return 0
+    return 0
 
 
-def get_successful_crons() -> Dict[str, str]:
+def get_successful_crons() -> dict[str, str]:
     """
     Get the names of all cron jobs that are marked with "Success" and return those in a dictionary.
 
@@ -326,12 +329,11 @@ def get_successful_crons() -> Dict[str, str]:
     :return: Mapping of cron job names to 1
     """
     otrs_cli_out: str = call_otrs_cli("Maint::Daemon::Summary")
-    matching: List[str] = re.compile(r"^\s*\|\s*([A-Za-z0-9]+)\s*\|\s*[\s\d:\-]*\|\s*Success", re.MULTILINE).findall(
-        otrs_cli_out)
-    return {match: "1" for match in matching}
+    matching: list[str] = re.compile(r"^\s*\|\s*([A-Za-z0-9]+)\s*\|\s*[\s\d:\-]*\|\s*Success", re.MULTILINE).findall(otrs_cli_out)
+    return dict.fromkeys(matching, "1")
 
 
-def get_failing_crons() -> Dict[str, str]:
+def get_failing_crons() -> dict[str, str]:
     """
     Get the names of all cron jobs that are marked with "Fail" and return those in a dictionary.
 
@@ -339,9 +341,8 @@ def get_failing_crons() -> Dict[str, str]:
     :return: Mapping of cron job names to 0
     """
     otrs_cli_out: str = call_otrs_cli("Maint::Daemon::Summary")
-    matching: List[str] = re.compile(r"^\s*\|\s*([A-Za-z0-9]+)\s*\|\s*[\s\d:\-]*\|\s*Fail", re.MULTILINE).findall(
-        otrs_cli_out)
-    return {match: "0" for match in matching}
+    matching: list[str] = re.compile(r"^\s*\|\s*([A-Za-z0-9]+)\s*\|\s*[\s\d:\-]*\|\s*Fail", re.MULTILINE).findall(otrs_cli_out)
+    return dict.fromkeys(matching, "0")
 
 
 def get_job_success_rate() -> float:
@@ -368,8 +369,7 @@ def is_config_valid() -> int:
     otrs_cli_out: str = call_otrs_cli("Admin::Config::ListInvalid")
     if "All settings are valid." in otrs_cli_out:
         return 1
-    else:
-        return 0
+    return 0
 
 
 def get_mail_fetcher_errors() -> int:
@@ -381,15 +381,20 @@ def get_mail_fetcher_errors() -> int:
     """
     error_count = 0
     for line in log:
-        if any(s in line for s in ["Got no email",
-                                   "S/MIME",
-                                   "Could not re-process email",
-                                   "PostMaster"]):
+        if any(
+            s in line
+            for s in [
+                "Got no email",
+                "S/MIME",
+                "Could not re-process email",
+                "PostMaster",
+            ]
+        ):
             error_count += 1
     return error_count
 
 
-def prepare_additional_stats_dict(stats_dict: Dict) -> Dict:
+def prepare_additional_stats_dict(stats_dict: dict) -> dict:
     for key, value in stats_dict.items():
         if len(value) > 1:
             del value[-2]
