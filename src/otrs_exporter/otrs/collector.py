@@ -110,8 +110,8 @@ class OtrsConnector:
         LOG.debug("Added mail error count metric")
         now = datetime.now(tz=UTC)
         new_errors = get_mail_fetcher_errors(self._log_tail)
-        delta = now - self._last_mail_error_occurred if self._last_mail_error_occurred is not None else None
-        if delta is not None and delta.seconds < 900:
+        within_window = self._last_mail_error_occurred is not None and now - self._last_mail_error_occurred < _CACHE_TTL
+        if within_window:
             self._mail_fetcher_errors += new_errors
         else:
             self._mail_fetcher_errors = new_errors
