@@ -34,11 +34,11 @@ jobs:
         run: uv sync --locked
 
       - name: Lint
-        run: uv run ruff check .
+        run: uv run ruff check --output-format=github .
 
       - name: Generate SARIF report
         if: success() || failure()
-        run: uv run ruff check . --output-format sarif --output-file ruff.sarif
+        run: uv run ruff check --output-format=sarif --output-file=ruff.sarif .
 
       - name: Upload SARIF report
         if: always() && hashFiles('ruff.sarif') != ''
@@ -51,7 +51,7 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check
-        run: uv run ty check
+        run: uv run ty check --output-format=github
 
       - name: Run tests
         run: uv run pytest
