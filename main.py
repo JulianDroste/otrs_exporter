@@ -1,22 +1,23 @@
 import logging
 import time
-from otrs.collector import OtrsConnector
-from prometheus_client import start_http_server, REGISTRY, Summary
+
+from prometheus_client import REGISTRY, start_http_server
+
 import settings
+from otrs.collector import OtrsConnector
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s]: %(message)s")
 
 
-logging.basicConfig(level=logging.INFO,
-                    format="%(asctime)s [%(levelname)s]: %(message)s")
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     if settings.DEBUG:
         logging.getLogger().setLevel(logging.DEBUG)
 
     start_http_server(settings.PORT, settings.IP)
     try:
         import systemd.daemon
-        from systemd.daemon import notify, Notification
+        from systemd.daemon import Notification, notify
+
         systemd.daemon.notify(Notification.READY)
     except ImportError:
         logging.warning("Only partial systemd integration")

@@ -1,9 +1,10 @@
-from typing import Callable, List, Dict, Any
-import mysql.connector
-from mysql.connector import InterfaceError
-from mysql.connector.connection import MySQLCursor
-import os
 import logging
+import os
+from collections.abc import Callable
+from typing import Any
+
+import mysql.connector
+
 import settings
 
 LOG = logging.getLogger(__name__)
@@ -15,10 +16,9 @@ def _connect_db() -> mysql.connector.connection:
             host=settings.DB_HOST,
             database=settings.DB_NAME,
             user=settings.DB_USER,
-            password=settings.DB_PW
+            password=settings.DB_PW,
         )
-    else:
-        LOG.error("No password for database provided in OTRS_EXP_DB_PW! Skipping DB connection!")
+    LOG.error("No password for database provided in OTRS_EXP_DB_PW! Skipping DB connection!")
 
 
 # noinspection PyPackageRequirements
@@ -31,13 +31,14 @@ def auto_cursor(func: Callable) -> Callable:
     checks whether `db` is currently connected (and reconnects, if necessary),
     closes `cursor` again and executed `db.commit()` after everything is done.
     """
+
     def wrapper(*args, **kwargs):
         global db
         if not db.is_connected():
             print("Database is not connected! Attempting reconnect...")
             db = _connect_db()
 
-        if "cursor" in kwargs.keys():
+        if "cursor" in kwargs:
             result = func(*args, **kwargs)
         else:
             c = db.cursor(prepared=True)
@@ -55,23 +56,25 @@ def auto_cursor(func: Callable) -> Callable:
 
 
 @auto_cursor
-def _action_where(action: str, table_name: str, **kwargs) -> List[Dict[str, Any]]:
+def _action_where(action: str, table_name: str, **kwargs) -> list[dict[str, Any]]:
     """
-        Executes a `SELECT` or `DELETE` (or any other SQL action statement) in the form of `<action> * FROM table_name WHERE ...`
-        and returns the result. Search terms are combined as conjunction with `AND`.
-        If the table doesn't exist, the result will be an empty list.
-        :param action: Either "select" or "delete". Everything else, raises a value error.
-        :param table_name: Name of the table to be searched.
-        :param kwargs: Keys are column names and values are search terms. Wildcards are not supported, as they are escaped.
-        :return: A `list` containing `dict`s, each mapping column names to values of a data row. The list might be empty.
-        """
+    Executes a `SELECT` or `DELETE` (or any other SQL action statement) in the form of `<action> * FROM table_name WHERE ...`
+    and returns the result. Search terms are combined as conjunction with `AND`.
+    If the table doesn't exist, the result will be an empty list.
+    :param action: Either "select" or "delete". Everything else, raises a value error.
+    :param table_name: Name of the table to be searched.
+    :param kwargs: Keys are column names and values are search terms. Wildcards are not supported, as they are escaped.
+    :return: A `list` containing `dict`s, each mapping column names to values of a data row. The list might be empty.
+    """
     cursor = kwargs.pop("cursor")
     if action is None or action.upper() not in ["SELECT", "DELETE"]:
         raise ValueError(f"Invalid action requested! Must be SELECT or DELETE! Got {action}.")
-    sql_where_clauses = [f'{k} = %s' for k in kwargs.keys()]
-    sql_statement = f'{action} {"*" if action.upper() == "SELECT" else ""} FROM {table_name}' \
-                    f'{" WHERE " if len(kwargs) > 0 else ";"}' \
-                    f'{" AND ".join(sql_where_clauses)};'
+    sql_where_clauses = [f"{k} = %s" for k in kwargs]
+    sql_statement = (
+        f"{action} {'*' if action.upper() == 'SELECT' else ''} FROM {table_name}"
+        f"{' WHERE ' if len(kwargs) > 0 else ';'}"
+        f"{' AND '.join(sql_where_clauses)};"
+    )
 
     try:
         cursor.execute(sql_statement, tuple(kwargs.values()))
@@ -82,16 +85,18 @@ def _action_where(action: str, table_name: str, **kwargs) -> List[Dict[str, Any]
         search_results = cursor.fetchall()
         # Map each result tuple (= 1 row in the DB table) to dict with column names as keys
         col_names = get_db_columns(table_name)
-        search_results = list(map(
-            lambda sr: {col_names[i]: sr[i] for i in range(len(col_names))},
-            search_results
-        ))
+        search_results = list(
+            map(
+                lambda sr: {col_names[i]: sr[i] for i in range(len(col_names))},
+                search_results,
+            )
+        )
     except mysql.connector.ProgrammingError:
         pass
     return search_results if search_results is not None else []
 
 
-def select_where(table_name: str, **kwargs) -> List[Dict[str, Any]]:
+def select_where(table_name: str, **kwargs) -> list[dict[str, Any]]:
     """
     Executes a SELECT query on table `table_name`. Any keyword arguments are used as WHERE clauses, where keys are
     column names and values are "=" comparisons (i.e. ("t", foo=bar) becomes SELECT * from t WHERE foo=bar;).
@@ -105,7 +110,7 @@ def select_where(table_name: str, **kwargs) -> List[Dict[str, Any]]:
     return _action_where("SELECT", table_name, **kwargs)
 
 
-def delete_where(table_name: str, **kwargs) -> List[Dict[str, Any]]:
+def delete_where(table_name: str, **kwargs) -> list[dict[str, Any]]:
     """
     Works identical to `select_where` and `_action_where` (with WHERE as action), except it deletes records,
     instead of just returning them.
