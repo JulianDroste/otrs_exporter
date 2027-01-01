@@ -1,0 +1,3 @@
+Connection successful.
+Database Size: 8 MB (OK)
+Charset: utf8 (Info)

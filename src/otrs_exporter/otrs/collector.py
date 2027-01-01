@@ -76,7 +76,7 @@ class OtrsConnector:
         self._db_stats_cache: dict[str, DbStat] = {}
         self._db_ok_cache: int = 0
         self._mail_fetcher_errors: int = 0
-        self._log_tail = Pygtail(str(settings.logwatch), offset_file=str(settings.log_offset))
+        self._log_tail: Pygtail | None = None
 
     def describe(self) -> Iterator[Metric]:
         """Yield no metric descriptions.
@@ -102,6 +102,19 @@ class OtrsConnector:
         yield self._metric_elastic_overall_node_status()
         yield from self._metric_elastic_index_states()
 
+    def _new_log_lines(self) -> Iterator[str]:
+        """Return the log lines written since the last scrape.
+
+        The log tail is created on first use so that importing or starting the exporter does not
+        touch the log file or its offset file.
+
+        Returns:
+            The new log lines.
+        """
+        if self._log_tail is None:
+            self._log_tail = Pygtail(str(settings.logwatch), offset_file=str(settings.log_offset))
+        return iter(self._log_tail)
+
     def _metric_mail_error_count(self) -> GaugeMetricFamily:
         metric = GaugeMetricFamily(
             "otrs_mail_error",
@@ -109,7 +122,7 @@ class OtrsConnector:
         )
         LOG.debug("Added mail error count metric")
         now = datetime.now(tz=UTC)
-        new_errors = get_mail_fetcher_errors(self._log_tail)
+        new_errors = get_mail_fetcher_errors(self._new_log_lines())
         within_window = self._last_mail_error_occurred is not None and now - self._last_mail_error_occurred < _CACHE_TTL
         if within_window:
             self._mail_fetcher_errors += new_errors
