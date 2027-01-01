@@ -62,5 +62,16 @@ jobs:
       - name: Type check
         run: uv run ty check --output-format=github
 
+      - name: Generate ty SARIF report
+        if: success() || failure()
+        run: uv run ty check --output-format=sarif > ty.sarif
+
+      - name: Upload ty SARIF report
+        if: always() && hashFiles('ty.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ty.sarif
+          category: ty
+
       - name: Run tests
         run: uv run pytest
